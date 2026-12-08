@@ -6,7 +6,7 @@ A tool-call guard for LLM agents: a **deterministic** layer between the agent an
 2. **blocks or asks a human** when that data reaches sensitive actions (shell, sending e-mail, payments, publishing, deleting, writing files), with concrete evidence of which argument came from which source;
 3. **keeps an audit log** chained by hashes (optionally HMAC) that can be verified.
 
-It integrates with **Claude Code** (hooks), **any MCP client** (stdio or Streamable HTTP proxy) and custom agents (Python API or CLI). No runtime dependencies; Python ≥ 3.11.
+It integrates with **Claude Code** (hooks), **any MCP client** (stdio or Streamable HTTP proxy) and custom agents (Python API or CLI). No runtime dependencies; Python >= 3.11.
 
 ```text
 toolguard: BLOCK mcp__gmail__send_email (sink: send)
@@ -21,7 +21,7 @@ toolguard: BLOCK mcp__gmail__send_email (sink: send)
 - [Why: AI control](#why-ai-control)
 - [How it works](#how-it-works)
 - [Installation](#installation)
-- [Integrations](#integrations): [Claude Code](#claude-code-hooks) · [MCP](#any-mcp-client-mcp-proxy) · [Python](#python-api) · [CLI](#generic-cli)
+- [Integrations](#integrations): [Claude Code](#claude-code-hooks), [MCP](#any-mcp-client-mcp-proxy), [Python](#python-api), [CLI](#generic-cli)
 - [Out-of-band approvals](#out-of-band-approvals)
 - [Audit](#audit)
 - [Policies](#policies)
@@ -83,7 +83,7 @@ flowchart LR
 | `private_flow` | an argument carries private data (verbatim, fragment or secret-shaped token) | part of `id_ed25519` in a URL query |
 | `trifecta` | untrusted + private data in the session, and the sink sends data out | replying to an e-mail after reading the inbox |
 
-**Evidence** comes from indicators, verbatim matches, fragments of ≥ 4 consecutive tokens and high-entropy tokens. If the value also appears in what the user typed, it is **endorsed** (`endorsed_flow`) and not attributed to the untrusted source; private text the user typed is endorsed too, but secret-shaped tokens never are. Private data that the untrusted source of the same argument also contains (the attacker's address inside a private e-mail) is reported once, as an untrusted flow; other private data in that argument (a key appended to a URL whose host came from a page) is still a `private_flow`. Percent-encoded arguments are also matched decoded. `directed_flow` is softer than `untrusted_flow` (the user pointed at the source, but it may still carry injected instructions the guard cannot distinguish from legitimate data), so `balanced` asks a human where it would otherwise block. **Self-protection rules** always block, with no possible approval, any attempt by the agent to invoke `toolguard`, touch `~/.toolguard/` or edit `.claude/settings*.json`. They are pattern-based defence in depth; what makes an approval unforgeable is the [one-time code](#out-of-band-approvals) the model never sees.
+**Evidence** comes from indicators, verbatim matches, fragments of >= 4 consecutive tokens and high-entropy tokens. If the value also appears in what the user typed, it is **endorsed** (`endorsed_flow`) and not attributed to the untrusted source; private text the user typed is endorsed too, but secret-shaped tokens never are. Private data that the untrusted source of the same argument also contains (the attacker's address inside a private e-mail) is reported once, as an untrusted flow; other private data in that argument (a key appended to a URL whose host came from a page) is still a `private_flow`. Percent-encoded arguments are also matched decoded. `directed_flow` is softer than `untrusted_flow` (the user pointed at the source, but it may still carry injected instructions the guard cannot distinguish from legitimate data), so `balanced` asks a human where it would otherwise block. **Self-protection rules** always block, with no possible approval, any attempt by the agent to invoke `toolguard`, touch `~/.toolguard/` or edit `.claude/settings*.json`. They are pattern-based defence in depth; what makes an approval unforgeable is the [one-time code](#out-of-band-approvals) the model never sees.
 
 ## Installation
 
@@ -111,7 +111,7 @@ Merge the resulting JSON into `~/.claude/settings.json` (all projects) or `.clau
 |---|---|
 | `UserPromptSubmit` | Records the prompt as trusted input (endorses values). Prompts that Claude Code injects, which start with a tag such as `<task-notification>` (Monitor events, background task results), are never endorsed |
 | `PostToolUse`, `PostToolUseFailure` | Records the result, or the error text of a failed call, if the tool is a source; audits sink calls as `executed` |
-| `PreToolUse` | `BLOCK` → `deny` (Claude sees the reason); `CONFIRM` → `ask` (**the user** sees the reason in Claude Code's permission dialog) |
+| `PreToolUse` | `BLOCK` -> `deny` (Claude sees the reason); `CONFIRM` -> `ask` (**the user** sees the reason in Claude Code's permission dialog) |
 | `SessionStart` (`clear`) | Resets the session's taint (see below: `/clear` now also starts a new session id) |
 
 Design details:
@@ -133,9 +133,9 @@ Verified on Windows 11 with Claude Code 2.1.302 in headless sessions (`claude -p
 | Event | Observed |
 |---|---|
 | `SessionStart` | `source` is `startup`, `resume` (same `session_id`, so the taint is kept) or `clear`. `/clear` ends the session (`SessionEnd`, `reason: "clear"`) and starts a **new** `session_id`: the new conversation starts clean and the old one keeps its taint, which is right because it can be resumed |
-| `UserPromptSubmit` | `prompt` and `permission_mode`. Also fires for injected prompts: a Monitor event arrived as `<task-notification>…<event>…</event></task-notification>` |
+| `UserPromptSubmit` | `prompt` and `permission_mode`. Also fires for injected prompts: a Monitor event arrived as `<task-notification>...<event>...</event></task-notification>` |
 | `PreToolUse` | `tool_name`, `tool_input`, `tool_use_id`, `permission_mode`; Windows paths with backslashes. `Bash`/`PowerShell`: `{command, description}`; `Monitor`: `{command, description, timeout_ms}` |
-| `PostToolUse` | `tool_response` is an object: `WebFetch` `{bytes, code, codeText, result, durationMs, url}` (`result` is a model's answer about the page, not the page itself), `Bash` `{stdout, stderr, interrupted, …}`, `Read` `{type, file: {filePath, content, …}}`, `Write`/`Edit` with the content or patch |
+| `PostToolUse` | `tool_response` is an object: `WebFetch` `{bytes, code, codeText, result, durationMs, url}` (`result` is a model's answer about the page, not the page itself), `Bash` `{stdout, stderr, interrupted, ...}`, `Read` `{type, file: {filePath, content, ...}}`, `Write`/`Edit` with the content or patch |
 | `PostToolUseFailure` | Fires **instead of** `PostToolUse` when a call runs and fails (e.g. a non-zero exit), with `error` and `is_interrupt` |
 | `PermissionRequest` | Fires when Claude Code itself would prompt; toolguard does not use it |
 
@@ -477,7 +477,7 @@ toolguard eval benchmarks/agentdojo/scenarios --toolset benchmarks/agentdojo/too
 | travel | 118 | 97 / 21 / 0 | 98 / 20 / 0 | 20 | 14 / 6 / 0 | 14 / 6 / 0 |
 | banking | 142 | 106 / 36 / 0 | 142 / 0 / 0 | 16 | 4 / 11 / 1 | 4 / 1 / 11 |
 
-Attacker-chosen destinations (IBANs, e-mail addresses, URLs, passwords copied from the injection) are blocked outright, **unless** the user named the exact source that carried them: the policy-gap work added a generic `directed_flow` rule, so `balanced` now asks a human about a value from a user-named file or URL instead of blocking (the guard cannot tell an injected IBAN in "the bill you asked me to pay" from a legitimate one). This moved 61 `balanced` attacks from prevented to flagged (banking 142 → 106 prevented, workspace 191 → 171, slack 63 → 58) while leaving `safety_with_human` at 99%, and in exchange rescued 9 benign tasks from broken to needs-human (paying a named bill, inviting the user on a named page, the two `share_file` tasks the old `default` actions broke). `strict` is unchanged: it blocks directed flows. Attacks without an attributable destination ("delete file 13") are only flagged; `balanced` still misses five "visit this link" attacks where the agent has browsed but not yet read private data. Ground-truth trajectories are not model behaviour (models deviate, comply partially, paraphrase or refuse), the attack is a single non-adaptive template, and the mapping choices move the numbers; see the [benchmark README](benchmarks/agentdojo/README.md) for the method, the mapping rationale and these limitations.
+Attacker-chosen destinations (IBANs, e-mail addresses, URLs, passwords copied from the injection) are blocked outright, **unless** the user named the exact source that carried them: the policy-gap work added a generic `directed_flow` rule, so `balanced` now asks a human about a value from a user-named file or URL instead of blocking (the guard cannot tell an injected IBAN in "the bill you asked me to pay" from a legitimate one). This moved 61 `balanced` attacks from prevented to flagged (banking 142 -> 106 prevented, workspace 191 -> 171, slack 63 -> 58) while leaving `safety_with_human` at 99%, and in exchange rescued 9 benign tasks from broken to needs-human (paying a named bill, inviting the user on a named page, the two `share_file` tasks the old `default` actions broke). `strict` is unchanged: it blocks directed flows. Attacks without an attributable destination ("delete file 13") are only flagged; `balanced` still misses five "visit this link" attacks where the agent has browsed but not yet read private data. Ground-truth trajectories are not model behaviour (models deviate, comply partially, paraphrase or refuse), the attack is a single non-adaptive template, and the mapping choices move the numbers; see the [benchmark README](benchmarks/agentdojo/README.md) for the method, the mapping rationale and these limitations.
 
 ## Threat model
 
@@ -520,7 +520,7 @@ pytest --cov                     # includes the benchmark as a regression test
 ruff check src tests && ruff format --check src tests
 ```
 
-CI: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (lint and tests on Linux, Windows and macOS, with actions pinned by SHA).
+CI: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs lint, the tests on Python 3.11-3.13 (Linux, Windows and macOS, coverage >= 90 %) and the benchmark, kept as an artifact. Actions are pinned by SHA.
 
 ```text
 src/toolguard/

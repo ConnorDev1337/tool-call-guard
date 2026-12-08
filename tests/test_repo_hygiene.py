@@ -20,11 +20,8 @@ FILES = [
         for p in (ROOT / folder).rglob("*")
         if p.is_file() and p.suffix in SUFFIXES
     ),
-    *(
-        p
-        for p in (ROOT / "README.md", ROOT / "pyproject.toml")
-        if p.exists()
-    ),
+    ROOT / "README.md",
+    ROOT / "pyproject.toml",
 ]
 
 
